@@ -1,0 +1,121 @@
+@import '@fontsource/inter/latin-400.css';
+@import '@fontsource/inter/latin-500.css';
+@import '@fontsource/inter/latin-600.css';
+@import '@fontsource/inter/latin-700.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --fondo: 244 246 249;
+  --superficie: 255 255 255;
+  --hundido: 238 241 245;
+  --borde: 221 226 233;
+  --control: 138 149 165;
+  --texto: 23 32 46;
+  --tenue: 84 96 114;
+  --marca: 10 117 166;
+  --marca-fuerte: 8 95 135;
+  --marca-texto: 9 105 149;
+  --marca-suave: 230 243 250;
+  --exito: 21 112 61;
+  --exito-suave: 226 244 233;
+  --aviso: 138 82 0;
+  --aviso-suave: 253 240 213;
+  --peligro: 180 35 40;
+  --peligro-suave: 253 232 232;
+  --peligro-boton: 185 36 42;
+}
+
+:root[data-tema='oscuro'] {
+  color-scheme: dark;
+  --fondo: 15 20 28;
+  --superficie: 24 31 42;
+  --hundido: 34 43 56;
+  --borde: 50 61 77;
+  --control: 112 127 148;
+  --texto: 232 237 244;
+  --tenue: 163 175 192;
+  --exito: 110 214 151;
+  --exito-suave: 22 54 38;
+  --aviso: 245 189 92;
+  --aviso-suave: 62 45 16;
+  --peligro: 255 148 148;
+  --peligro-suave: 71 29 33;
+  --peligro-boton: 185 36 42;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 5rem;
+}
+
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100dvh;
+  overflow-wrap: break-word;
+  background: rgb(var(--fondo));
+  color: rgb(var(--texto));
+}
+
+:focus-visible {
+  outline: 2px solid rgb(var(--marca-texto));
+  outline-offset: 2px;
+}
+
+/* El foco que se mueve al título al cambiar de página no necesita marco. */
+[tabindex='-1']:focus-visible {
+  outline: none;
+}
+
+button,
+summary,
+[role='button'] {
+  touch-action: manipulation;
+}
+
+@layer components {
+  .control {
+    @apply min-h-11 w-full rounded-lg border border-control bg-superficie px-3 py-2 text-base text-texto placeholder:text-tenue disabled:opacity-60 sm:text-sm;
+  }
+
+  .control[aria-invalid='true'] {
+    @apply border-peligro;
+  }
+
+  .panel {
+    @apply rounded-xl border border-borde bg-superficie;
+  }
+}
+
+dialog::backdrop {
+  background: rgb(10 15 24 / 0.55);
+}
+
+dialog[open] {
+  animation: aparecer 180ms ease-out;
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

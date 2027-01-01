@@ -1,0 +1,10 @@
+# Demostración del frontend con datos simulados: docker compose up --build
+services:
+  web:
+    build:
+      context: .
+      args:
+        VITE_API_MODE: mock
+    ports:
+      - "8080:80"
+    restart: unless-stopped
