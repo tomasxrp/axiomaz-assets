@@ -1,40 +1,22 @@
 package cl.axiomaz.assets.organizacion;
 
 import static org.hamcrest.Matchers.hasItem;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.mockito.Mockito.doReturn;
+import static org.springframework.http.HttpMethod.POST;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
-import org.springframework.http.MediaType;
-import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-import cl.axiomaz.assets.TestcontainersConfiguration;
-import cl.axiomaz.assets.organizacion.cliente.Cliente;
+import cl.axiomaz.assets.PruebaApi;
 import cl.axiomaz.assets.organizacion.cliente.ClienteRepository;
 
-import static org.mockito.Mockito.doReturn;
-
-@Import(TestcontainersConfiguration.class)
-@SpringBootTest
-@AutoConfigureMockMvc
-@WithMockUser
-class OrganizacionTests {
-
-    @Autowired
-    MockMvc mvc;
+// Pruebas de clientes y sedes
+class OrganizacionTests extends PruebaApi {
 
     @MockitoSpyBean
     ClienteRepository clientes;
@@ -49,15 +31,15 @@ class OrganizacionTests {
 
     @Test
     void unCodigoRepetidoResponde409() throws Exception {
-        enviar("/api/clientes", "{\"nombre\":\"Uno\",\"codigo\":\"REP\"}").andExpect(status().isCreated());
+        crear("/api/clientes", "{\"nombre\":\"Uno\",\"codigo\":\"REP\"}");
         esperarError(enviar("/api/clientes", "{\"nombre\":\"Dos\",\"codigo\":\"rep\"}"), 409,
                 "El código REP ya pertenece a otro cliente.");
     }
 
-    /** Simula dos altas simultáneas: la revisión del servicio no ve la otra y decide la base. */
+    // Simula dos altas a la vez: el servicio no ve la otra y decide la base
     @Test
     void siLaBaseRechazaElDuplicadoTambienResponde409() throws Exception {
-        enviar("/api/clientes", "{\"nombre\":\"Uno\",\"codigo\":\"SIM\"}").andExpect(status().isCreated());
+        crear("/api/clientes", "{\"nombre\":\"Uno\",\"codigo\":\"SIM\"}");
         doReturn(false).when(clientes).existsByCodigo("SIM");
         esperarError(enviar("/api/clientes", "{\"nombre\":\"Dos\",\"codigo\":\"SIM\"}"), 409,
                 "Ese dato ya está registrado.");
@@ -76,30 +58,26 @@ class OrganizacionTests {
     }
 
     @Test
-    void creaUnaSedeYApareceEnLaLista() throws Exception {
-        Cliente cliente = clientes.save(Cliente.builder().nombre("Con sede").codigo("SED").build());
-        enviar("/api/establecimientos", "{\"nombre\":\" Central \",\"clienteId\":\"" + cliente.getId() + "\"}")
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").isNotEmpty())
-                .andExpect(jsonPath("$.nombre").value("Central"));
-        mvc.perform(get("/api/establecimientos"))
+    void unaSedeNuevaLaVenLosAdmin() throws Exception {
+        String clienteId = crear("/api/clientes", "{\"nombre\":\"Con sede\",\"codigo\":\"SED\"}");
+        String sedeId = crear("/api/establecimientos", sede(" Central ", clienteId));
+        pedir(ADMIN, "/api/establecimientos")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].clienteId").value(hasItem(cliente.getId().toString())));
+                .andExpect(jsonPath("$[?(@.id == '" + sedeId + "')].nombre").value("Central"))
+                .andExpect(jsonPath("$[*].clienteId").value(hasItem(clienteId)));
     }
 
     @Test
     void unaSedeDeUnClienteInexistenteResponde404() throws Exception {
-        esperarError(enviar("/api/establecimientos", "{\"nombre\":\"Sede\",\"clienteId\":\"" + UUID.randomUUID() + "\"}"),
-                404, "No encontramos el cliente.");
+        esperarError(enviar("/api/establecimientos", sede("Sede", UUID.randomUUID().toString())), 404,
+                "No encontramos el cliente.");
     }
 
     private ResultActions enviar(String ruta, String json) throws Exception {
-        return mvc.perform(post(ruta).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(json));
+        return enviar(ADMIN, POST, ruta, json);
     }
 
-    private static void esperarError(ResultActions respuesta, int codigo, String detalle) throws Exception {
-        respuesta.andExpect(status().is(codigo))
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.detail").value(detalle));
+    private static String sede(String nombre, String clienteId) {
+        return "{\"nombre\":\"" + nombre + "\",\"clienteId\":\"" + clienteId + "\"}";
     }
 }
