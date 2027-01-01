@@ -3,14 +3,19 @@ package cl.axiomaz.assets.usuario;
 import cl.axiomaz.assets.comun.errores.ConflictoException;
 import cl.axiomaz.assets.comun.errores.DatoInvalidoException;
 import cl.axiomaz.assets.comun.errores.NoEncontradoException;
+import cl.axiomaz.assets.organizacion.establecimiento.Establecimiento;
+import cl.axiomaz.assets.organizacion.establecimiento.EstablecimientoService;
 import cl.axiomaz.assets.seguridad.Acceso;
 import cl.axiomaz.assets.seguridad.Permiso;
+import cl.axiomaz.assets.seguridad.Rol;
 import cl.axiomaz.assets.usuario.dto.UsuarioRequestDTO;
 import cl.axiomaz.assets.usuario.dto.UsuarioResponseDTO;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 // Reglas de las cuentas
@@ -18,10 +23,13 @@ import java.util.UUID;
 public class UsuarioService {
 
     private final UsuarioRepository usuarioRepository;
+    private final EstablecimientoService establecimientoService;
     private final Acceso acceso;
 
-    public UsuarioService(UsuarioRepository usuarioRepository, Acceso acceso) {
+    public UsuarioService(UsuarioRepository usuarioRepository, EstablecimientoService establecimientoService,
+                          Acceso acceso) {
         this.usuarioRepository = usuarioRepository;
+        this.establecimientoService = establecimientoService;
         this.acceso = acceso;
     }
 
@@ -48,6 +56,7 @@ public class UsuarioService {
                         .correo(correo)
                         .rol(request.rol())
                         .activo(request.activo())
+                        .sedes(sedesPara(request))
                         .build()
         );
 
@@ -69,12 +78,22 @@ public class UsuarioService {
         String correo = Usuario.limpiarCorreo(request.correo());
         revisarCorreoLibre(correo, id);
 
+        Set<Establecimiento> sedes = sedesPara(request);
+
         usuario.setNombre(request.nombre().strip());
         usuario.setCorreo(correo);
         usuario.setRol(request.rol());
         usuario.setActivo(request.activo());
+        usuario.setSedes(sedes);
 
         return UsuarioResponseDTO.desde(usuarioRepository.save(usuario));
+    }
+
+    // Busca las sedes que le tocan a la cuenta. Un ADMIN siempre las ve todas.
+    private Set<Establecimiento> sedesPara(UsuarioRequestDTO request) {
+        return new HashSet<>(request.rol() == Rol.ADMIN
+                ? establecimientoService.todas()
+                : establecimientoService.buscarTodas(request.sedesPermitidas()));
     }
 
     // Lanza 409 si el correo ya es de otra cuenta. Al crear, idPropio va en null.

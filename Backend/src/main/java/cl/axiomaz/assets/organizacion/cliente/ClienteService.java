@@ -4,21 +4,32 @@ import cl.axiomaz.assets.comun.errores.ConflictoException;
 import cl.axiomaz.assets.comun.errores.NoEncontradoException;
 import cl.axiomaz.assets.organizacion.cliente.dto.ClienteRequestDTO;
 import cl.axiomaz.assets.organizacion.cliente.dto.ClienteResponseDTO;
+import cl.axiomaz.assets.seguridad.Acceso;
+import cl.axiomaz.assets.seguridad.Permiso;
+import cl.axiomaz.assets.seguridad.Rol;
+import cl.axiomaz.assets.seguridad.UsuarioActual;
+import cl.axiomaz.assets.usuario.Usuario;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 // Reglas de los clientes
 @Service
 public class ClienteService {
 
     private final ClienteRepository clienteRepository;
+    private final UsuarioActual usuarioActual;
+    private final Acceso acceso;
 
-    public ClienteService(ClienteRepository clienteRepository) {
+    public ClienteService(ClienteRepository clienteRepository, UsuarioActual usuarioActual, Acceso acceso) {
         this.clienteRepository = clienteRepository;
+        this.usuarioActual = usuarioActual;
+        this.acceso = acceso;
     }
 
     // Busca un cliente por id, o lanza 404 si no existe
@@ -27,11 +38,22 @@ public class ClienteService {
         return clienteRepository.findById(id).orElseThrow(ClienteService::noEncontrado);
     }
 
-    // Trae todos los clientes
+    // Un ADMIN ve todos los clientes; el resto, solo los de sus sedes
     @Transactional(readOnly = true)
     public List<ClienteResponseDTO> listar() {
-        return clienteRepository.findAll()
-                .stream()
+        Usuario usuario = usuarioActual.obtener();
+        List<Cliente> clientes;
+
+        if (usuario.getRol() == Rol.ADMIN) {
+            clientes = clienteRepository.findAll();
+        } else {
+            Set<UUID> permitidos = usuario.getSedes().stream()
+                    .map(sede -> sede.getCliente().getId())
+                    .collect(Collectors.toSet());
+            clientes = clienteRepository.findAllById(permitidos);
+        }
+
+        return clientes.stream()
                 .map(ClienteResponseDTO::desde)
                 .toList();
     }
@@ -39,6 +61,7 @@ public class ClienteService {
     // Crea un cliente, siempre que el código no esté usado
     @Transactional
     public ClienteResponseDTO crear(ClienteRequestDTO request) {
+        acceso.exigir(Permiso.ADMINISTRAR);
         String codigo = request.getCodigo().toUpperCase().strip();
 
         if (clienteRepository.existsByCodigo(codigo)) {

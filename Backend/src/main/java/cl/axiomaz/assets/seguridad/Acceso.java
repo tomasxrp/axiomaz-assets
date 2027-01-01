@@ -1,8 +1,11 @@
 package cl.axiomaz.assets.seguridad;
 
+import cl.axiomaz.assets.comun.errores.NoEncontradoException;
 import cl.axiomaz.assets.comun.errores.SinPermisoException;
 import cl.axiomaz.assets.usuario.Usuario;
 import org.springframework.stereotype.Component;
+
+import java.util.UUID;
 
 // Revisa si la persona puede hacer algo. Lo usan todos los servicios.
 @Component
@@ -21,5 +24,12 @@ public class Acceso {
             throw new SinPermisoException("Tu perfil no permite esta acción.");
         }
         return usuario;
+    }
+
+    // Si la persona no puede ver esa sede lanza 404, para no contarle que existe
+    public void exigirSede(UUID sedeId) {
+        if (!usuarioActual.obtener().tieneSede(sedeId)) {
+            throw new NoEncontradoException("No encontramos esa sede.");
+        }
     }
 }

@@ -5,6 +5,9 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 
+import java.util.List;
+import java.util.UUID;
+
 // Lo que llega al crear o editar una cuenta
 public record UsuarioRequestDTO(
         @NotBlank(message = "La cuenta necesita un nombre.")
@@ -18,6 +21,9 @@ public record UsuarioRequestDTO(
 
         @NotNull(message = "Elige un rol.")
         Rol rol,
+
+        @NotNull(message = "Indica las sedes de la cuenta.")
+        List<@NotNull(message = "Hay una sede vacía.") UUID> sedesPermitidas,
 
         @NotNull(message = "Indica si la cuenta está activa.")
         Boolean activo
