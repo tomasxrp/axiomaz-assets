@@ -1,5 +1,8 @@
 package cl.axiomaz.assets.organizacion.ubicacion;
 
+import cl.axiomaz.assets.bitacora.Bitacora;
+import cl.axiomaz.assets.bitacora.Evento;
+import cl.axiomaz.assets.bitacora.dto.CambioDTO;
 import cl.axiomaz.assets.comun.Textos;
 import cl.axiomaz.assets.comun.errores.ConflictoException;
 import cl.axiomaz.assets.comun.errores.NoEncontradoException;
@@ -27,13 +30,15 @@ public class UbicacionService {
     private final EstablecimientoService establecimientoService;
     private final UsuarioActual usuarioActual;
     private final Acceso acceso;
+    private final Bitacora bitacora;
 
     public UbicacionService(UbicacionRepository ubicacionRepository, EstablecimientoService establecimientoService,
-                            UsuarioActual usuarioActual, Acceso acceso) {
+                            UsuarioActual usuarioActual, Acceso acceso, Bitacora bitacora) {
         this.ubicacionRepository = ubicacionRepository;
         this.establecimientoService = establecimientoService;
         this.usuarioActual = usuarioActual;
         this.acceso = acceso;
+        this.bitacora = bitacora;
     }
 
     // Trae las ubicaciones de las sedes que puede ver el usuario
@@ -58,6 +63,7 @@ public class UbicacionService {
 
         Ubicacion ubicacion = ubicacionRepository.save(
                 new Ubicacion(sede, padre, request.tipo(), request.nombre()));
+        anotar("Creó una ubicación", ubicacion, List.of());
 
         return UbicacionResponseDTO.desde(ubicacion);
     }
@@ -72,9 +78,25 @@ public class UbicacionService {
                 .orElseThrow(() -> new NoEncontradoException("No encontramos la ubicación."));
 
         revisarNombreLibre(ubicacion.getEstablecimiento().getId(), ubicacion.getPadreId(), request.nombre(), id);
+        String antes = ubicacion.getNombre();
         ubicacion.renombrar(request.nombre());
+        ubicacionRepository.save(ubicacion);
+        anotar("Renombró una ubicación", ubicacion,
+                List.of(new CambioDTO("Nombre", antes, ubicacion.getNombre())));
 
-        return UbicacionResponseDTO.desde(ubicacionRepository.save(ubicacion));
+        return UbicacionResponseDTO.desde(ubicacion);
+    }
+
+    // Deja en la bitácora lo que se hizo con la ubicación
+    private void anotar(String accion, Ubicacion ubicacion, List<CambioDTO> cambios) {
+        bitacora.anotar(Evento.builder()
+                .accion(accion)
+                .entidad("ubicacion")
+                .entidadId(ubicacion.getId().toString())
+                .establecimientoId(ubicacion.getEstablecimiento().getId())
+                .referencia(ubicacion.getNombre())
+                .cambios(cambios)
+                .build());
     }
 
     // Busca la ubicación de arriba, que debe ser de la misma sede

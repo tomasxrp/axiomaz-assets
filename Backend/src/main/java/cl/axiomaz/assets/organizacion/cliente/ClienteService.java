@@ -1,5 +1,7 @@
 package cl.axiomaz.assets.organizacion.cliente;
 
+import cl.axiomaz.assets.bitacora.Bitacora;
+import cl.axiomaz.assets.bitacora.Evento;
 import cl.axiomaz.assets.comun.errores.ConflictoException;
 import cl.axiomaz.assets.comun.errores.NoEncontradoException;
 import cl.axiomaz.assets.organizacion.cliente.dto.ClienteRequestDTO;
@@ -25,11 +27,14 @@ public class ClienteService {
     private final ClienteRepository clienteRepository;
     private final UsuarioActual usuarioActual;
     private final Acceso acceso;
+    private final Bitacora bitacora;
 
-    public ClienteService(ClienteRepository clienteRepository, UsuarioActual usuarioActual, Acceso acceso) {
+    public ClienteService(ClienteRepository clienteRepository, UsuarioActual usuarioActual, Acceso acceso,
+                          Bitacora bitacora) {
         this.clienteRepository = clienteRepository;
         this.usuarioActual = usuarioActual;
         this.acceso = acceso;
+        this.bitacora = bitacora;
     }
 
     // Busca un cliente por id, o lanza 404 si no existe
@@ -75,6 +80,13 @@ public class ClienteService {
                         // activo y ultimoCorrelativo toman sus @Builder.Default (true y 0)
                         .build()
         );
+
+        bitacora.anotar(Evento.builder()
+                .accion("Creó un cliente")
+                .entidad("cliente")
+                .entidadId(cliente.getId().toString())
+                .referencia(cliente.getNombre())
+                .build());
 
         return ClienteResponseDTO.desde(cliente);
     }

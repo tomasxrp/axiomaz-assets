@@ -8,6 +8,8 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import cl.axiomaz.assets.bitacora.Bitacora;
+import cl.axiomaz.assets.bitacora.Evento;
 import cl.axiomaz.assets.comun.errores.NoEncontradoException;
 import cl.axiomaz.assets.organizacion.cliente.ClienteService;
 import cl.axiomaz.assets.organizacion.establecimiento.dto.EstablecimientoRequestDTO;
@@ -26,14 +28,17 @@ public class EstablecimientoService {
     private final AlcanceService alcanceService;
     private final UsuarioActual usuarioActual;
     private final Acceso acceso;
+    private final Bitacora bitacora;
 
     public EstablecimientoService(EstablecimientoRepository establecimientoRepository, ClienteService clienteService,
-                                  AlcanceService alcanceService, UsuarioActual usuarioActual, Acceso acceso) {
+                                  AlcanceService alcanceService, UsuarioActual usuarioActual, Acceso acceso,
+                                  Bitacora bitacora) {
         this.establecimientoRepository = establecimientoRepository;
         this.clienteService = clienteService;
         this.alcanceService = alcanceService;
         this.usuarioActual = usuarioActual;
         this.acceso = acceso;
+        this.bitacora = bitacora;
     }
 
     // Trae solo las sedes que puede ver el usuario
@@ -81,6 +86,13 @@ public class EstablecimientoService {
         );
 
         alcanceService.darAccesoALosAdmin(establecimiento);
+        bitacora.anotar(Evento.builder()
+                .accion("Creó una sede")
+                .entidad("sede")
+                .entidadId(establecimiento.getId().toString())
+                .establecimientoId(establecimiento.getId())
+                .referencia(establecimiento.getNombre())
+                .build());
 
         return EstablecimientoResponseDTO.desde(establecimiento);
     }
