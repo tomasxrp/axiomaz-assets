@@ -24,6 +24,24 @@ class ManejadorErrores extends ResponseEntityExceptionHandler {
 
     private static final String CLAVE_UNICA_REPETIDA = "23505"; // Código de PostgreSQL
 
+    // 400
+    @ExceptionHandler
+    ProblemDetail datoInvalido(DatoInvalidoException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    // 401
+    @ExceptionHandler
+    ProblemDetail sinSesion(SinSesionException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, ex.getMessage());
+    }
+
+    // 403
+    @ExceptionHandler
+    ProblemDetail sinPermiso(SinPermisoException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
+    }
+
     // 404
     @ExceptionHandler
     ProblemDetail noEncontrado(NoEncontradoException ex) {
