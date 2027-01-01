@@ -1,0 +1,22 @@
+# Claves del contenedor local de compose.yaml. No usar este perfil en producción.
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5433/axioma
+    username: axioma_app
+    password: app_local
+  flyway:
+    user: axioma_owner
+    password: owner_local
+
+# En desarrollo se entra por http://localhost.
+server:
+  servlet:
+    session:
+      cookie:
+        secure: false
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
