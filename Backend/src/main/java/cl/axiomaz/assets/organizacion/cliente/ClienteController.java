@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+// Rutas de clientes. Aquí no van reglas, solo se llama al servicio.
 @RestController
 @RequestMapping("/api/clientes")
 public class ClienteController {
@@ -19,11 +20,13 @@ public class ClienteController {
         this.clienteService = clienteService;
     }
 
+    // Devuelve la lista de clientes
     @GetMapping
     public ResponseEntity<List<ClienteResponseDTO>> listar() {
         return ResponseEntity.ok(clienteService.listar());
     }
 
+    // Crea un cliente y responde 201
     @PostMapping
     public ResponseEntity<ClienteResponseDTO> crear(@Valid @RequestBody ClienteRequestDTO request) {
         ClienteResponseDTO creado = clienteService.crear(request);

@@ -17,26 +17,26 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-/**
- * Único lugar que convierte excepciones en respuestas: siempre ProblemDetail con "detail" en español.
- * Los errores no previstos quedan para Spring, que los registra en el log y responde 500 sin detalles.
- */
+// Aquí las excepciones se convierten en respuestas, siempre con "detail" en español.
+// Los errores inesperados los maneja Spring: los deja en el log y responde 500.
 @RestControllerAdvice
 class ManejadorErrores extends ResponseEntityExceptionHandler {
 
     private static final String CLAVE_UNICA_REPETIDA = "23505"; // Código de PostgreSQL
 
+    // 404
     @ExceptionHandler
     ProblemDetail noEncontrado(NoEncontradoException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
+    // 409
     @ExceptionHandler
     ProblemDetail conflicto(ConflictoException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
     }
 
-    /** Dos peticiones simultáneas pueden pasar la revisión del servicio; la base rechaza la segunda. */
+    // Si llegan dos peticiones iguales a la vez, la base rechaza la segunda y se responde 409
     @ExceptionHandler
     ProblemDetail restriccionDeLaBase(DataIntegrityViolationException ex) {
         if (ex.getMostSpecificCause() instanceof SQLException sql && CLAVE_UNICA_REPETIDA.equals(sql.getSQLState())) {
@@ -45,7 +45,7 @@ class ManejadorErrores extends ResponseEntityExceptionHandler {
         throw ex; // Otra restricción violada es un error nuestro: 500
     }
 
-    /** Errores del propio Spring (validación, JSON, método HTTP): reemplaza sus textos en inglés. */
+    // Errores del propio Spring (validación, JSON mal escrito...): cambia sus textos en inglés
     @Override
     protected @Nullable ResponseEntity<Object> handleExceptionInternal(Exception ex, @Nullable Object body,
             HttpHeaders headers, HttpStatusCode status, WebRequest request) {
@@ -55,6 +55,7 @@ class ManejadorErrores extends ResponseEntityExceptionHandler {
         return super.handleExceptionInternal(ex, ProblemDetail.forStatusAndDetail(status, detalle), headers, status, request);
     }
 
+    // Junta los mensajes de los campos que fallaron
     private static String mensajesDeValidacion(MethodArgumentNotValidException ex) {
         return ex.getBindingResult().getAllErrors().stream()
                 .map(DefaultMessageSourceResolvable::getDefaultMessage)
@@ -62,6 +63,7 @@ class ManejadorErrores extends ResponseEntityExceptionHandler {
                 .collect(Collectors.joining(" "));
     }
 
+    // Texto general según el código de error
     private static String textoPara(HttpStatusCode status) {
         return switch (status.value()) {
             case 400 -> "Los datos enviados no tienen el formato esperado.";

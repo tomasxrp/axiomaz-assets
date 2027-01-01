@@ -9,6 +9,7 @@ import cl.axiomaz.assets.organizacion.cliente.ClienteService;
 import cl.axiomaz.assets.organizacion.establecimiento.dto.EstablecimientoRequestDTO;
 import cl.axiomaz.assets.organizacion.establecimiento.dto.EstablecimientoResponseDTO;
 
+// Reglas de las sedes
 @Service
 public class EstablecimientoService {
 
@@ -20,6 +21,7 @@ public class EstablecimientoService {
         this.clienteService = clienteService;
     }
 
+    // Trae todas las sedes.
     // Pendiente: filtrar por las sedes permitidas del usuario, cuando exista usuario_alcance.
     @Transactional(readOnly = true)
     public List<EstablecimientoResponseDTO> listar() {
@@ -29,6 +31,7 @@ public class EstablecimientoService {
                 .toList();
     }
 
+    // Crea una sede para un cliente que ya existe.
     // Pendiente: exigir "administrar", dar acceso a los ADMIN y anotar en la bitácora.
     @Transactional
     public EstablecimientoResponseDTO crear(EstablecimientoRequestDTO request) {

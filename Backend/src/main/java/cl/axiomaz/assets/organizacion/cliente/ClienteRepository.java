@@ -9,15 +9,14 @@ import org.springframework.data.repository.query.Param;
 import java.util.Optional;
 import java.util.UUID;
 
+// Consultas a la tabla cliente
 public interface ClienteRepository extends JpaRepository<Cliente, UUID> {
 
+    // Dice si ya hay un cliente con ese código
     boolean existsByCodigo(String codigo);
 
-    /**
-     * Bloquea la fila del cliente con SELECT ... FOR UPDATE.
-     * Úsalo siempre que vayas a incrementar ultimo_correlativo,
-     * así dos peticiones simultáneas no pueden leer el mismo valor.
-     */
+    // Busca el cliente y bloquea su fila hasta terminar la transacción,
+    // así dos peticiones a la vez no leen el mismo correlativo
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT c FROM Cliente c WHERE c.id = :id")
     Optional<Cliente> findByIdConBloqueo(@Param("id") UUID id);

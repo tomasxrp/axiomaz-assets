@@ -8,6 +8,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+// Lo que llega al crear un cliente
 @AllArgsConstructor
 @NoArgsConstructor
 @Getter @Setter

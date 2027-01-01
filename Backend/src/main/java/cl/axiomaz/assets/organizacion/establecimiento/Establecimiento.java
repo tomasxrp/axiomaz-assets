@@ -18,6 +18,7 @@ import lombok.Setter;
 
 import java.util.UUID;
 
+// Una sede de un cliente. En el JSON el frontend la llama "Sede".
 @Entity
 @Table
 @Setter @Getter
@@ -34,6 +35,7 @@ public class Establecimiento {
     private String nombre;
 
 
+    // Cliente dueño de la sede
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "cliente_id", nullable = false)
     private Cliente cliente;

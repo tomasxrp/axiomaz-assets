@@ -7,10 +7,11 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 
-/** Base mínima: todo cerrado, y sin sesión se responde 401 en vez de redirigir. El acceso se agrega en el paso 2. */
+// Seguridad general de la API. Falta agregar el inicio de sesión.
 @Configuration
 class SeguridadConfig {
 
+	// Todo pide sesión salvo la salud y la documentación. Sin sesión responde 401, no redirige.
 	@Bean
 	SecurityFilterChain filtros(HttpSecurity http) throws Exception {
 		return http

@@ -14,6 +14,7 @@ import lombok.AllArgsConstructor;
 
 import java.util.UUID;
 
+// Un cliente de Axioma Z, por ejemplo una red de colegios.
 @Entity
 @Table(name = "cliente")
 @Builder
@@ -30,6 +31,7 @@ public class Cliente {
     @Column(nullable = false)
     private String nombre;
 
+    // Las letras que van en el código de sus activos: AZ-{codigo}-000001
     @Column(unique = true, nullable = false, length = 4)
     private String codigo;
 
@@ -37,6 +39,7 @@ public class Cliente {
     @Builder.Default
     private boolean activo = true;
 
+    // Último número usado en los códigos de activo
     @Column(name = "ultimo_correlativo", nullable = false)
     @Builder.Default
     private int ultimoCorrelativo = 0;

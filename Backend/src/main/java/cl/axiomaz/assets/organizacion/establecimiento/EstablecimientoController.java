@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+// Rutas de sedes
 @RestController
 @RequestMapping("/api/establecimientos")
 public class EstablecimientoController {
@@ -23,11 +24,13 @@ public class EstablecimientoController {
         this.establecimientoService = establecimientoService;
     }
 
+    // Devuelve la lista de sedes
     @GetMapping
     public ResponseEntity<List<EstablecimientoResponseDTO>> listar() {
         return ResponseEntity.ok(establecimientoService.listar());
     }
 
+    // Crea una sede y responde 201
     @PostMapping
     public ResponseEntity<EstablecimientoResponseDTO> crear(@Valid @RequestBody EstablecimientoRequestDTO request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(establecimientoService.crear(request));

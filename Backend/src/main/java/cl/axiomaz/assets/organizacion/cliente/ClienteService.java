@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.UUID;
 
+// Reglas de los clientes
 @Service
 public class ClienteService {
 
@@ -20,12 +21,13 @@ public class ClienteService {
         this.clienteRepository = clienteRepository;
     }
 
+    // Busca un cliente por id, o lanza 404 si no existe
     @Transactional(readOnly = true)
     public Cliente buscar(UUID id) {
         return clienteRepository.findById(id).orElseThrow(ClienteService::noEncontrado);
     }
 
-
+    // Trae todos los clientes
     @Transactional(readOnly = true)
     public List<ClienteResponseDTO> listar() {
         return clienteRepository.findAll()
@@ -34,6 +36,7 @@ public class ClienteService {
                 .toList();
     }
 
+    // Crea un cliente, siempre que el código no esté usado
     @Transactional
     public ClienteResponseDTO crear(ClienteRequestDTO request) {
         String codigo = request.getCodigo().toUpperCase().strip();
@@ -53,11 +56,8 @@ public class ClienteService {
         return ClienteResponseDTO.desde(cliente);
     }
 
-    /**
-     * Reserva el siguiente número de correlativo para un cliente.
-     * Usa bloqueo pesimista para que dos hilos concurrentes no obtengan el mismo número.
-     * Debe llamarse dentro de una transacción ya abierta (la del alta del activo).
-     */
+    // Entrega el siguiente número para el código de un activo.
+    // Se llama desde el alta del activo, dentro de su misma transacción.
     @Transactional
     public int siguienteCorrelativo(UUID clienteId) {
         Cliente cliente = clienteRepository.findByIdConBloqueo(clienteId)
@@ -65,15 +65,14 @@ public class ClienteService {
 
         int siguiente = cliente.getUltimoCorrelativo() + 1;
         cliente.setUltimoCorrelativo(siguiente);
-        // save explícito no es necesario porque la entidad está gestionada,
-        // pero lo dejamos claro para quien lea el código.
+        // JPA lo guarda solo, pero con el save se entiende mejor
         clienteRepository.save(cliente);
 
         return siguiente;
     }
 
+    // El mismo error 404 para todas las búsquedas de cliente
     private static NoEncontradoException noEncontrado() {
         return new NoEncontradoException("No encontramos el cliente.");
     }
-
 }
