@@ -51,6 +51,13 @@ public class EstablecimientoService {
         return establecimientoRepository.findAll();
     }
 
+    // Busca una sede por id, o lanza 404 si no existe
+    @Transactional(readOnly = true)
+    public Establecimiento buscar(UUID id) {
+        return establecimientoRepository.findById(id)
+                .orElseThrow(() -> new NoEncontradoException("No encontramos esa sede."));
+    }
+
     // Busca varias sedes por id, o lanza 404 si alguna no existe
     @Transactional(readOnly = true)
     public List<Establecimiento> buscarTodas(Collection<UUID> ids) {
