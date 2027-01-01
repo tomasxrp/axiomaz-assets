@@ -8,22 +8,22 @@ Un paquete por módulo, y dentro de él sus entidades. Todo va en `src/main/java
 
 ```text
 comun/          Textos, Fechas
-                errores/   ManejadorErrores, NoEncontradoException, ConflictoException
+                errores/   ManejadorErrores, DatoInvalidoException, SinSesionException,
+                           SinPermisoException, NoEncontradoException, ConflictoException
 seguridad/      SeguridadConfig, AuthController, AuthService, CuentaGoogleService,
                 UsuarioActual, Acceso, Permiso, Rol
                 dto/       LoginRequest
-organizacion/   Cliente, ClienteController, ClienteService, ClienteRepository
-                Establecimiento, EstablecimientoController, EstablecimientoService, EstablecimientoRepository
-                Ubicacion, UbicacionController, UbicacionService, UbicacionRepository
-                dto/       ClienteRequest, ClienteResponse, SedeRequest, SedeResponse,
-                           UbicacionRequest, NombreRequest, UbicacionResponse
-usuario/        Usuario, UsuarioController, UsuarioService, UsuarioRepository
-                dto/       UsuarioRequest, UsuarioResponse
+organizacion/   cliente/          Cliente, ClienteController, ClienteService, ClienteRepository, dto/
+                establecimiento/  Establecimiento, EstablecimientoController, EstablecimientoService,
+                                  EstablecimientoRepository, dto/
+                ubicacion/        Ubicacion, UbicacionController, UbicacionService, UbicacionRepository, dto/
+usuario/        Usuario, UsuarioController, UsuarioService, UsuarioRepository, AlcanceService
+                dto/       UsuarioRequestDTO, UsuarioResponseDTO
 bitacora/       Evento, EventoController, EventoRepository, Bitacora
-                dto/       EventoResponse, CambioDto
+                dto/       EventoResponseDTO, CambioDTO
 activo/         Activo, ActivoController, ActivoService, ActivoRepository
                 Adjunto, AdjuntoController, AdjuntoService, AdjuntoRepository
-                Categoria, CategoriaRepository
+                categoria/ Categoria, CategoriaRepository
                 EtiquetaController, EtiquetaService
                 dto/       DatosActivo, ActualizarActivoRequest, ActivoResponse, AdjuntoDto, IdsRequest
 registro/       Registro, RegistroController, RegistroService, RegistroRepository
@@ -62,19 +62,19 @@ Son 15. Todos los textos usan el tipo `text`, y los `id` son UUID generados en J
 | --- | --- | --- | --- |
 | `cliente` | `Cliente` | `organizacion` | V2 |
 | `establecimiento` (en el JSON, `Sede`) | `Establecimiento` | `organizacion` | V3 |
-| `usuario` | `Usuario` | `usuario` | V2 |
-| `usuario_alcance` | `@ManyToMany` en `Usuario` | `usuario` | V2 |
-| `ubicacion` | `Ubicacion` | `organizacion` | V3 |
-| `log_auditoria` | `Evento` | `bitacora` | V3 |
-| `categoria` | `Categoria` | `activo` | V4 |
-| `activo` | `Activo` | `activo` | V4 |
-| `adjunto` | `Adjunto` | `activo` | V4 |
-| `folio_modulo` | `FolioModulo` | `registro` | V5 |
-| `registro` | `Registro` | `registro` | V5 |
-| `registro_paso` | `RegistroPaso` | `registro` | V5 |
-| `auditoria_detalle` | `AuditoriaDetalle` | `registro` | V5 |
-| `detectado` | `Detectado` | `importacion` | V6 |
-| `peso_ist` | `PesoIst` | `informe` | V6 |
+| `usuario` | `Usuario` | `usuario` | V4 |
+| `usuario_alcance` | `@ManyToMany` en `Usuario` | `usuario` | V5 |
+| `ubicacion` | `Ubicacion` | `organizacion` | V6 |
+| `log_auditoria` | `Evento` | `bitacora` | V7 |
+| `categoria` | `Categoria` | `activo` | V8 |
+| `activo` | `Activo` | `activo` | V9 |
+| `adjunto` | `Adjunto` | `activo` | V9 |
+| `folio_modulo` | `FolioModulo` | `registro` | V10 |
+| `registro` | `Registro` | `registro` | V10 |
+| `registro_paso` | `RegistroPaso` | `registro` | V10 |
+| `auditoria_detalle` | `AuditoriaDetalle` | `registro` | V10 |
+| `detectado` | `Detectado` | `importacion` | V11 |
+| `peso_ist` | `PesoIst` | `informe` | V11 |
 
 En el JSON cambian algunos nombres: `establecimiento_id` viaja como `sedeId`. Un texto sin dato se guarda como `''`; una fecha de día sin dato se guarda como `NULL` y se responde `""`.
 
@@ -293,28 +293,28 @@ Guarda las dos listas de `conteo`: esperados y sobrantes.
 Van en la migración que crea cada tabla. Protegen las reglas aunque dos peticiones lleguen a la vez.
 
 ```sql
--- V2
+-- V2 a V5
 ALTER TABLE cliente ADD CHECK (codigo ~ '^[A-Z]{2,4}$');
 ALTER TABLE establecimiento ADD UNIQUE (id, cliente_id);
 CREATE UNIQUE INDEX usuario_correo ON usuario (lower(correo));
 ALTER TABLE usuario_alcance ADD PRIMARY KEY (usuario_id, establecimiento_id);
 
--- V3
+-- V6 y V7
 ALTER TABLE ubicacion ADD UNIQUE (id, establecimiento_id);
 ALTER TABLE ubicacion ADD FOREIGN KEY (padre_id, establecimiento_id) REFERENCES ubicacion (id, establecimiento_id);
 ALTER TABLE ubicacion ADD UNIQUE NULLS NOT DISTINCT (establecimiento_id, padre_id, nombre_norm);
 CREATE INDEX log_orden ON log_auditoria (orden DESC);
 CREATE INDEX log_entidad ON log_auditoria (entidad_id);
-REVOKE UPDATE, DELETE ON log_auditoria FROM axioma_app;
+REVOKE UPDATE, DELETE, TRUNCATE ON log_auditoria FROM axioma_app;
 
--- V4: la sede debe ser del cliente y la ubicación debe ser de la sede
+-- V9: la sede debe ser del cliente y la ubicación debe ser de la sede
 ALTER TABLE activo ADD FOREIGN KEY (establecimiento_id, cliente_id) REFERENCES establecimiento (id, cliente_id);
 ALTER TABLE activo ADD FOREIGN KEY (ubicacion_id, establecimiento_id) REFERENCES ubicacion (id, establecimiento_id);
 CREATE UNIQUE INDEX activo_serie ON activo (cliente_id, marca_norm, serie_norm) WHERE serie_norm <> '';
 CREATE INDEX activo_sede ON activo (establecimiento_id);
 CREATE INDEX adjunto_activo ON adjunto (activo_id);
 
--- V5
+-- V10
 CREATE UNIQUE INDEX registro_abierto ON registro (modulo, activo_id)
   WHERE modulo IN ('asignaciones', 'movimientos', 'bajas')
     AND estado NOT IN ('Finalizada', 'Anulada', 'Recibido', 'Devuelto', 'Anulado', 'Cerrada', 'Rechazada');
@@ -327,7 +327,7 @@ ALTER TABLE auditoria_detalle ADD UNIQUE (registro_id, tipo, orden);
 ALTER TABLE auditoria_detalle ADD UNIQUE (registro_id, activo_id);
 CREATE UNIQUE INDEX auditoria_sobrante ON auditoria_detalle (registro_id, codigo) WHERE tipo = 'sobrante';
 
--- V6
+-- V11
 CREATE INDEX detectado_sede ON detectado (establecimiento_id);
 ```
 
@@ -339,7 +339,7 @@ Las listas de valores fijos, como `rol` o `estado_operativo`, conviene limitarla
 - Toda función que escribe lleva `@Transactional`, y su evento se guarda en esa misma transacción.
 - Respuestas: 200 con datos, 201 al crear, 204 sin contenido.
 - Errores: 400 dato inválido, 401 sin sesión, 403 sin permiso, 404 inexistente o de otra sede, 409 conflicto. Siempre con `detail` en español.
-- El servicio lanza `NoEncontradoException` (404) o `ConflictoException` (409) con el mensaje para la persona. El formato se valida en el DTO con `@Valid` (400). Solo `ManejadorErrores` arma la respuesta: los controladores no llevan `@ExceptionHandler`.
+- El servicio lanza `DatoInvalidoException` (400), `NoEncontradoException` (404) o `ConflictoException` (409) con el mensaje para la persona. El formato se valida en el DTO con `@Valid` (400). Solo `ManejadorErrores` arma la respuesta: los controladores no llevan `@ExceptionHandler`.
 
 Funciones que usan casi todas las rutas:
 

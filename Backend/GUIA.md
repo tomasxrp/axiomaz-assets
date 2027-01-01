@@ -81,7 +81,7 @@ Proyecto, PostgreSQL, Flyway con dos usuarios, salud, 401 sin sesión y pruebas 
 
 ### Paso 2. Acceso y errores
 
-**Migración V2:** `cliente`, `establecimiento`, `usuario` (con `clave_hash` opcional para la cuenta de emergencia), `usuario_alcance`.
+**Migraciones V2 a V5:** `cliente`, `establecimiento`, `usuario` (con `clave_hash` opcional para la cuenta de emergencia), `usuario_alcance`.
 
 | Ruta | Permiso |
 | --- | --- |
@@ -100,7 +100,7 @@ Proyecto, PostgreSQL, Flyway con dos usuarios, salud, 401 sin sesión y pruebas 
 
 ### Paso 3. Organización, permisos y bitácora
 
-**Migración V3:** `ubicacion` y `log_auditoria`. El contexto deja la bitácora para el paso 4, pero estas rutas ya escriben eventos.
+**Migraciones V6 y V7:** `ubicacion` y `log_auditoria`. El contexto deja la bitácora para el paso 4, pero estas rutas ya escriben eventos.
 
 | Ruta | Permiso |
 | --- | --- |
@@ -125,7 +125,7 @@ Empieza por dos piezas que usará todo lo demás:
 
 ### Paso 4. Activos
 
-**Migración V4:** `categoria` con sus ocho filas, `activo`, `adjunto`.
+**Migraciones:** V8 `categoria` con sus ocho filas (hecha); V9 `activo` y `adjunto`.
 
 | Ruta | Permiso |
 | --- | --- |
@@ -147,7 +147,7 @@ Hazlo en este orden: listar, crear sin adjuntos, editar, adjuntos, etiquetas.
 
 ### Paso 5. Registros
 
-**Migración V5:** `registro` (`datos` en `JSONB`), `registro_paso`, `auditoria_detalle`, `folio_modulo` (último número por módulo).
+**Migración V10:** `registro` (`datos` en `JSONB`), `registro_paso`, `auditoria_detalle`, `folio_modulo` (último número por módulo).
 
 | Ruta | Permiso |
 | --- | --- |
@@ -176,7 +176,7 @@ Al avanzar o contar, bloquea la fila del registro para que dos personas no lo ha
 
 ### Paso 6. Importación, red e informes
 
-**Migración V6:** `detectado` y `peso_ist` con los pesos iniciales: disponibilidad 25, vigencia 20, ciberseguridad 20, mantenciones 15, condición 10, calidad 10.
+**Migración V11:** `detectado` y `peso_ist` con los pesos iniciales: disponibilidad 25, vigencia 20, ciberseguridad 20, mantenciones 15, condición 10, calidad 10.
 
 | Ruta | Permiso |
 | --- | --- |
