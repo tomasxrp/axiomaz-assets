@@ -1,4 +1,5 @@
 # Solo la base de datos para desarrollo. Las claves son locales; producción usa su propio compose.
+name: axioma-assets # Sin esto usaría "backend" y compartiría volumen con otros proyectos de igual carpeta
 services:
   db:
     image: postgres:18

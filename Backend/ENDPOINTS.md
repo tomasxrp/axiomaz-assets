@@ -7,7 +7,8 @@ Dónde va cada archivo, qué columnas tiene cada tabla y qué hace la función d
 Un paquete por módulo, y dentro de él sus entidades. Todo va en `src/main/java/cl/axiomaz/assets/`.
 
 ```text
-comun/          ManejadorErrores, Textos, Fechas
+comun/          Textos, Fechas
+                errores/   ManejadorErrores, NoEncontradoException, ConflictoException
 seguridad/      SeguridadConfig, AuthController, AuthService, CuentaGoogleService,
                 UsuarioActual, Acceso, Permiso, Rol
                 dto/       LoginRequest
@@ -60,7 +61,7 @@ Son 15. Todos los textos usan el tipo `text`, y los `id` son UUID generados en J
 | Tabla | Entidad | Paquete | Migración |
 | --- | --- | --- | --- |
 | `cliente` | `Cliente` | `organizacion` | V2 |
-| `establecimiento` | `Establecimiento` | `organizacion` | V2 |
+| `establecimiento` (en el JSON, `Sede`) | `Establecimiento` | `organizacion` | V3 |
 | `usuario` | `Usuario` | `usuario` | V2 |
 | `usuario_alcance` | `@ManyToMany` en `Usuario` | `usuario` | V2 |
 | `ubicacion` | `Ubicacion` | `organizacion` | V3 |
@@ -338,6 +339,7 @@ Las listas de valores fijos, como `rol` o `estado_operativo`, conviene limitarla
 - Toda función que escribe lleva `@Transactional`, y su evento se guarda en esa misma transacción.
 - Respuestas: 200 con datos, 201 al crear, 204 sin contenido.
 - Errores: 400 dato inválido, 401 sin sesión, 403 sin permiso, 404 inexistente o de otra sede, 409 conflicto. Siempre con `detail` en español.
+- El servicio lanza `NoEncontradoException` (404) o `ConflictoException` (409) con el mensaje para la persona. El formato se valida en el DTO con `@Valid` (400). Solo `ManejadorErrores` arma la respuesta: los controladores no llevan `@ExceptionHandler`.
 
 Funciones que usan casi todas las rutas:
 

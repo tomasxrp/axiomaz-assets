@@ -9,23 +9,35 @@ import jakarta.persistence.Table;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.NoArgsConstructor;
+import lombok.AllArgsConstructor;
 
+import java.util.UUID;
 
 @Entity
-@Table(name = "clientes")
+@Table(name = "cliente")
 @Builder
-@Setter @Getter
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
 public class Cliente {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
-    private String id;
+    private UUID id;
 
-    String nombre;
+    @Column(nullable = false)
+    private String nombre;
 
-    @Column(unique = true, length = 4, nullable = false)
+    @Column(unique = true, nullable = false, length = 4)
     private String codigo;
 
+    @Column(nullable = false)
+    @Builder.Default
+    private boolean activo = true;
+
     @Column(name = "ultimo_correlativo", nullable = false)
-    private int ultimoCorrelativo;
+    @Builder.Default
+    private int ultimoCorrelativo = 0;
 }
